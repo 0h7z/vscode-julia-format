@@ -95,14 +95,15 @@ export async function installFormatter(): Promise<void> {
 	const julia = await getJulia()
 	const config = vscode.workspace.getConfiguration("julia-format")
 	const args = config.get("args") as string
+	const mod = `JuliaFormatter`
 	try {
-		const arg = `${args} -e "using Pkg; Pkg.Registry.update(); s = string(:JuliaFormatter); Pkg.add(s); Pkg.update(s)"`
+		const arg = `${args} -e "using Pkg; Pkg.Registry.update(); s = string(:${mod}); Pkg.add(s); Pkg.update(s)"`
 		vscodeOutput.appendLine(`Running Julia with args: ${arg}`)
 		const { stdout, stderr } = await promiseExec(`${julia} ${arg}`)
 		if (stdout.trim()) vscodeOutput.appendLine(`=== begin stdout ===\n${stdout}\n=== end stdout ===`)
 		if (stderr.trim()) vscodeOutput.appendLine(`=== begin stderr ===\n${stderr}\n=== end stderr ===`)
 	} catch (err) {
-		vscode.window.showErrorMessage(`Could not install JuliaFormatter automatically. Please manually install it into proper environment.\n\nFull error: ${err}.`)
+		vscode.window.showErrorMessage(`Could not install ${mod} automatically. Please manually install it into proper environment.\n\nFull error: ${err}.`)
 		throw err
 	}
 }
@@ -112,17 +113,26 @@ export async function alertFormattingError(error: FormatException): Promise<void
 	const err = error.message
 	vscodeOutput.appendLine(err)
 
+	// https://github.com/JuliaLang/julia/blob/master/base/loading.jl
+	// https://github.com/JuliaLang/julia/pull/52795
+	// mod::Symbol, pkg::PkgId
+	// Package $(repr(MIME"text/plain"(), pkg)) is required but does not seem to be installed:
+	// Package $mod not found in current path$hint_message.$install_message
+	// Package $pkg is required but does not seem to be installed:
+	const mod = `JuliaFormatter`
+	const pkg = `${mod} [98e50ef6-434e-11e9-1051-2b60c6c9e899]`
 	if (
-		err.startsWith("ERROR: ArgumentError: Package JuliaFormatter not found") ||
-		err.startsWith("ERROR: MethodError: no method matching JuliaFormatter.Options") //
+		err.startsWith(`ERROR: ArgumentError: Package ${pkg} is required but does not seem to be installed`) ||
+		err.startsWith(`ERROR: ArgumentError: Package ${mod} not found in current path`) ||
+		err.startsWith(`ERROR: MethodError: no method matching ${mod}.Options(`) //
 	) {
 		const installButton = "Install Module"
-		const response = await vscode.window.showErrorMessage(`The Julia package "JuliaFormatter" must be installed to format code. Installation will take some time.`, installButton)
+		const response = await vscode.window.showErrorMessage(`The Julia package "${mod}" must be installed to format code. Installation will take some time.`, installButton)
 		if (response !== installButton) return
 		let progress = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, -1)
 		try {
 			installingJlFmt = true
-			progress.text = "Installing JuliaFormatter..."
+			progress.text = `Installing ${mod}...`
 			progress.show()
 			await installFormatter()
 		} finally {

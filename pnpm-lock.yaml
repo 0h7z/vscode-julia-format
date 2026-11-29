@@ -29,7 +29,7 @@ importers:
         specifier: latest-10
         version: 1001.3.1
       '@types/diff':
-        specifier: ^7.0.2
+        specifier: ^7
         version: 7.0.2
       '@types/node':
         specifier: ^26.6.11
