@@ -35,3 +35,14 @@ const text, path = read(stdin, String), strip(raw""" ${path} """)
 parse_error(path, Meta.parseall(text, filename = basename(path)))
 print(format_text(text; ${flag}))
 
+#= activate =#
+using Pkg: Pkg
+println("Julia v$VERSION")
+d = dirname(replace(Base.active_project(), "\\x5c" => "/"))
+endswith("/.julia/environments/vscode-julia-format")(d) && cd(mkpath(d)) do
+	f = sort([Base.manifest_names...], by = contains("-v"))[end]
+	!ispath(f) && (touch(f); Pkg.add("JuliaFormatter"))
+end
+Pkg.instantiate()
+Pkg.status()
+

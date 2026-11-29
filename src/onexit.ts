@@ -1,5 +1,5 @@
 import { readableToString } from "@rauschma/stringio"
-import type { ChildProcess } from "child_process"
+import type { ChildProcess } from "node:child_process"
 import type { OutputChannel } from "vscode"
 
 export async function onExit(cp: ChildProcess, ch: OutputChannel) {
